@@ -121,9 +121,14 @@ In the Coolify app → Webhook tab, copy the **GitHub** manual webhook URL and a
 AudioFile uses an automated post-deploy smoke test pipeline:
 
 1. **AudioFile** deploys via Coolify.
-2. Coolify runs post-deployment command: `curl -fsS -X POST https://r114tdxpc3tiziic7ynxz5in.fergify.work/run`
+2. Coolify runs the post-deployment command with an authorization header: `curl -fsS -X POST -H "Authorization: Bearer ${SMOKE_RUN_TOKEN}" https://r114tdxpc3tiziic7ynxz5in.fergify.work/run`
 3. **Smoke Runner** (`audiofile-smoke-runner`) executes Playwright tests against production.
 4. **Browserless** (`audiofile-browserless`) provides the headless Chromium runtime.
+
+Set these secrets in Coolify:
+
+- **Browserless:** `TOKEN` (a long random value), `STRICT_TOKEN_USE=true`, and a TCP health check. Strict mode protects every endpoint, including `/function`, `/metrics`, and `/json/version`.
+- **Smoke Runner:** `SMOKE_RUN_TOKEN` (a different long random value) and `BROWSERLESS_WS_ENDPOINT`, with the Browserless token in its `?token=` query parameter. `POST /run` requires `Authorization: Bearer <SMOKE_RUN_TOKEN>`; without a configured token it returns 503. `/health` remains available for health checks but omits test output.
 
 ### Smoke test coverage
 
@@ -137,7 +142,9 @@ AudioFile uses an automated post-deploy smoke test pipeline:
 ### Manual trigger
 
 ```bash
-curl -X POST https://r114tdxpc3tiziic7ynxz5in.fergify.work/run
+curl -X POST \
+  -H "Authorization: Bearer ${SMOKE_RUN_TOKEN}" \
+  https://r114tdxpc3tiziic7ynxz5in.fergify.work/run
 ```
 
 ### Check status
